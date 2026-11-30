@@ -2,64 +2,83 @@
 
 namespace Lab404\LaravelMailjetSms;
 
+/**
+ * @property-read string $message
+ * @property-read string $to
+ * @property-read string|null $from
+ */
 class MailjetSmsMessage
 {
-    /** @var string $message */
-    protected $message;
-    /** @var string $from */
-    protected $from;
-    /** @var string $to */
-    protected $to;
-    /** @var boolean $unicode */
-    protected $unicode = true;
+    protected ?string $from;
 
-    public function __construct(string $message = '', string $to = '')
-    {
-        $this->message = $message;
-        $this->to = $to;
+    protected bool $unicode = true;
+
+    public function __construct(
+        protected string $message = '',
+        protected string $to = '',
+    ) {
         $this->from = config('mailjetsms.from');
     }
 
-    public function message(string $message): MailjetSmsMessage
+    public static function create(string $message = '', string $to = ''): static
+    {
+        return new static($message, $to);
+    }
+
+    public function message(string $message): static
     {
         $this->message = $message;
+
         return $this;
     }
 
-    public function from(string $from): MailjetSmsMessage
+    public function from(string $from): static
     {
         $this->from = $from;
+
         return $this;
     }
 
-    public function to(string $to): MailjetSmsMessage
+    public function to(string $to): static
     {
         $this->to = $to;
+
         return $this;
     }
 
-    public function unicode(bool $unicode = true): MailjetSmsMessage
+    public function unicode(bool $unicode = true): static
     {
         $this->unicode = $unicode;
+
         return $this;
     }
 
-    public function __get(string $name)
+    public function getMessage(): string
     {
-        switch ($name) {
-            case 'message':
-                return $this->unicode ? $this->message : $this->messageToGsmFormat($this->message);
-                break;
-            case 'to':
-                return $this->to;
-                break;
-            case 'from':
-                return $this->from;
-                break;
-            default:
-                throw new \InvalidArgumentException();
-                break;
-        }
+        return $this->unicode ? $this->message : $this->messageToGsmFormat($this->message);
+    }
+
+    public function getTo(): string
+    {
+        return $this->to;
+    }
+
+    public function getFrom(): ?string
+    {
+        return $this->from;
+    }
+
+    /**
+     * Kept for backward compatibility with 2.x ($message->message, ->to, ->from).
+     */
+    public function __get(string $name): mixed
+    {
+        return match ($name) {
+            'message' => $this->getMessage(),
+            'to' => $this->getTo(),
+            'from' => $this->getFrom(),
+            default => throw new \InvalidArgumentException("Undefined property [{$name}]."),
+        };
     }
 
     protected function messageToGsmFormat(string $message, string $replace = '?'): string

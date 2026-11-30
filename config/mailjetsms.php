@@ -15,4 +15,9 @@ return [
      * MAILJETSMS_FROM
      */
     'from' => env('MAILJETSMS_FROM'),
+
+    /*
+     * MAILJETSMS_TIMEOUT (seconds)
+     */
+    'timeout' => (int) env('MAILJETSMS_TIMEOUT', 5),
 ];

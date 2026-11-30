@@ -2,57 +2,56 @@
 
 namespace Lab404\LaravelMailjetSms;
 
-use GuzzleHttp\Client;
-use Illuminate\Contracts\Foundation\Application;
-use Psr\Http\Message\ResponseInterface;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Http\Client\Response;
+use Lab404\LaravelMailjetSms\Exceptions\MailjetSmsException;
 
 class MailjetSms
 {
-    /** @var Application $app */
-    protected $app;
-    /** @var array $config */
-    protected $config = [];
-
-    public function __construct(Application $app)
-    {
-        $this->app = $app;
-        $this->loadDefaultOptions();
+    /**
+     * @param  array{endpoint?: string, token?: ?string, from?: ?string, timeout?: int}  $config
+     */
+    public function __construct(
+        protected HttpFactory $http,
+        protected array $config = [],
+    ) {
     }
 
-    protected function loadDefaultOptions(): MailjetSms
+    /**
+     * Send an SMS through the Mailjet SMS API.
+     *
+     * @throws MailjetSmsException when the configuration is incomplete or Mailjet rejects the request
+     */
+    public function send(string $message, string $to, ?string $from = null): Response
     {
-        $this->config = $this->app['config']->get('mailjetsms');
-        return $this;
-    }
+        $token = $this->config['token'] ?? null;
+        $from = $from ?? ($this->config['from'] ?? null);
 
-    protected function buildHttpClient(): Client
-    {
-        return new Client([
-            'allow_redirects' => false,
-            'connect_timeout' => 3,
-            'verify' => false,
-            'headers' => [
-                'User-Agent' => 'LaravelMailjetSms/1.0',
-                'Accept' => 'application/json',
-                'Content-Type' => 'appliction/json',
-                'Authorization' => sprintf('Bearer %s', $this->config['token']),
-            ],
-            'timeout' => 5,
-        ]);
-    }
+        if (blank($token)) {
+            throw MailjetSmsException::missingConfiguration('token (MAILJETSMS_TOKEN)');
+        }
 
-    public function send(string $message, string $to, $from = null): ResponseInterface
-    {
-        $from = $from ?? $this->config['from'];
-        $client = $this->buildHttpClient();
+        if (blank($from)) {
+            throw MailjetSmsException::missingConfiguration('from (MAILJETSMS_FROM)');
+        }
 
-        $response = $client->post($this->config['endpoint'], [
-            'json' => [
+        $response = $this->http
+            ->withToken($token)
+            ->withUserAgent('LaravelMailjetSms/3.0')
+            ->acceptJson()
+            ->asJson()
+            ->connectTimeout(3)
+            ->timeout($this->config['timeout'] ?? 5)
+            ->withoutRedirecting()
+            ->post($this->config['endpoint'] ?? 'https://api.mailjet.com/v4/sms-send', [
                 'Text' => $message,
                 'From' => $from,
                 'To' => $to,
-            ]
-        ]);
+            ]);
+
+        if ($response->failed()) {
+            throw MailjetSmsException::requestFailed($response);
+        }
 
         return $response;
     }

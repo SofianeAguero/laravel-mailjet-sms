@@ -1,7 +1,7 @@
 {
   "name": "lab404/laravel-mailjet-sms",
   "description": "Send SMS and SMS Notification via Mailjet for Laravel",
-  "keywords": ["laravel", "laravel5", "sms", "api", "mailjet", "notification", "channel"],
+  "keywords": ["laravel", "sms", "api", "mailjet", "notification", "channel"],
   "license": "MIT",
   "authors": [
     {
@@ -10,14 +10,28 @@
     }
   ],
   "require": {
-    "php": "^7.2",
-    "illuminate/support": "^6.0 | ^7.0",
-    "guzzlehttp/guzzle": "^6.3"
+    "php": "^8.2",
+    "illuminate/http": "^12.0 | ^13.0",
+    "illuminate/notifications": "^12.0 | ^13.0",
+    "illuminate/support": "^12.0 | ^13.0",
+    "guzzlehttp/guzzle": "^7.8"
+  },
+  "require-dev": {
+    "orchestra/testbench": "^10.0 | ^11.0",
+    "phpunit/phpunit": "^11.5 | ^12.0"
   },
   "autoload": {
     "psr-4": {
       "Lab404\\LaravelMailjetSms\\": "src/"
     }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Lab404\\LaravelMailjetSms\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit"
   },
   "extra": {
     "laravel": {
@@ -26,5 +40,9 @@
       ]
     }
   },
+  "config": {
+    "sort-packages": true
+  },
+  "minimum-stability": "stable",
   "prefer-stable": true
 }
