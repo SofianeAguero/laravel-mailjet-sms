@@ -24,6 +24,7 @@ Attention, Mailjet autorise uniquement les SMS transactionnels.
 | Version       | Release       |
 |:-------------:|:-------------:|
 | 12.x, 13.x    | 3.0           |
+| 8.x ... 10.x  | 2.2           |
 | 6.x, 7.x      | 2.1           |
 | 6.x           | 2.0           |
 | 5.8...5.3     | 1.0           |
