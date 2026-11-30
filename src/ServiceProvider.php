@@ -2,30 +2,38 @@
 
 namespace Lab404\LaravelMailjetSms;
 
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Client\Factory as HttpFactory;
+
 class ServiceProvider extends \Illuminate\Support\ServiceProvider
 {
-    /** @var string $configName */
-    protected $configName = 'mailjetsms';
+    protected string $configName = 'mailjetsms';
 
-    public function register()
+    public function register(): void
     {
-        $configPath = __DIR__ . '/../config/' . $this->configName . '.php';
+        $this->mergeConfigFrom($this->configPath(), $this->configName);
 
-        $this->mergeConfigFrom($configPath, $this->configName);
-
-        $this->app->bind(MailjetSms::class, MailjetSms::class);
-
-        $this->app->singleton('mailjetsms', function($app) {
-            return new MailjetSms($app);
+        $this->app->singleton(MailjetSms::class, function (Application $app) {
+            return new MailjetSms(
+                $app->make(HttpFactory::class),
+                (array) $app['config']->get($this->configName, []),
+            );
         });
 
-        $this->app->alias('mailjetsms', MailjetSms::class);
+        $this->app->alias(MailjetSms::class, 'mailjetsms');
     }
 
-    public function boot()
+    public function boot(): void
     {
-        $configPath = __DIR__ . '/../config/' . $this->configName . '.php';
+        if ($this->app->runningInConsole()) {
+            $this->publishes([
+                $this->configPath() => config_path($this->configName.'.php'),
+            ], 'config');
+        }
+    }
 
-        $this->publishes([$configPath => config_path($this->configName . '.php')], 'config');
+    protected function configPath(): string
+    {
+        return __DIR__.'/../config/'.$this->configName.'.php';
     }
 }
